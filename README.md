@@ -1,0 +1,185 @@
+# ASI "Squawk" Login Puzzle
+
+A website shows what looks like a plain login card titled **Squawk**, asking for a **Token** and an
+**Access Code**. Its hint reads: *"Everything you need to get them is on this page."*
+
+The instructions are hidden in the page background: near-black text on a black background, readable
+only by selecting it or viewing source. They use air-traffic-control (ATC) radio language. This repo
+collects the captured page, background on the terminology, the API as far as we know it, and the
+tooling and data used to solve it.
+
+---
+
+## 1. The hidden message
+
+Behind the login card sits a full-screen `div.ghost` whose text colour (`#0b0d0e`) is two shades off
+the page background (`#090b0c`). It holds this message, repeated 60 times with no variation:
+
+> **ATIS INFORMATION SIERRA.**
+> Identify yourself: `GET /squawk?email=<your email>` returns your token.
+> Radar feed: `GET /traffic?token=<token>` returns every position report we have.
+> Forty aircraft on frequency. One of them is having a very bad day.
+> Read back what it is telling you.
+> Unsure of your readback? `POST /check` with token and guess.
+> Advise you have information SIERRA.
+
+**In plain terms:** register with your email to get a token, download radar data for 40 aircraft,
+find the one in trouble, decode what it is "saying", optionally check your answer, then sign in with
+the token and the decoded access code.
+
+---
+
+## 2. Background: the radio vocabulary
+
+### ATIS: Automatic Terminal Information Service
+A recorded broadcast that loops continuously at airports, giving weather, active runway and notices.
+Each new recording gets a letter from the phonetic alphabet ("Information Alpha", "Bravo", ...).
+Pilots confirm on first contact that they have heard it: *"...with information Sierra."* The hidden
+text copies that format, including the endless loop and the closing *"Advise you have information
+SIERRA."*
+
+### The phonetic alphabet (ICAO / NATO)
+Worth having nearby, since the message may be spelled out this way.
+
+| | | | | | |
+|---|---|---|---|---|---|
+| A Alfa | B Bravo | C Charlie | D Delta | E Echo | F Foxtrot |
+| G Golf | H Hotel | I India | J Juliett | K Kilo | L Lima |
+| M Mike | N November | O Oscar | P Papa | Q Quebec | R Romeo |
+| S Sierra | T Tango | U Uniform | V Victor | W Whiskey | X X-ray |
+| Y Yankee | Z Zulu | | | | |
+
+Digits are spoken individually; 3 is "tree", 5 "fife", 9 "niner".
+
+### Squawk codes (transponder codes)
+A **squawk** is the 4-digit code an aircraft's transponder sends so that radar can label it. Each
+digit is **0–7** (the codes are octal), giving 4096 possible codes. ATC assigns a code to each
+flight, but some codes are reserved:
+
+| Code | Meaning |
+|---|---|
+| **7500** | **Hijack / unlawful interference** |
+| **7600** | **Radio failure (lost communications)** |
+| **7700** | **General emergency** |
+| 1200 | VFR, not talking to ATC (US) |
+| 7000 | VFR conspicuity code (Europe/ICAO) |
+| 2000 | Entering controlled airspace without an assigned code (ICAO) |
+| 7400 | Lost link on an unmanned aircraft (some regions) |
+
+The three emergency codes are the likely meaning of *"having a very bad day"*. A common memory aid:
+**75** *man with a knife*, **76** *radio is in a fix*, **77** *going to heaven*.
+
+7600 is especially suggestive here. A plane that has lost its radio cannot speak, so whatever it is
+"telling you" must be carried some other way: its track, altitudes, headings or codes.
+
+### Other terms
+| Term | Meaning |
+|---|---|
+| **Readback** | Pilot repeats an instruction back to ATC word for word, to confirm it was understood. Here it means your decoded answer. |
+| **Position report** | An aircraft's reported location at a point in time (lat/long, altitude, often heading and speed). |
+| **On frequency** | Tuned to and talking on the controller's radio channel. |
+| **Radar feed** | The surveillance picture: every target's position over time. |
+| **Mode C** | Transponder mode that also reports pressure altitude, usually in hundreds of feet. |
+| **Ident** | Pilot presses a button so their radar target briefly highlights. |
+
+---
+
+## 3. API reference
+
+The base URL is the puzzle site's origin (not recorded here). Examples use `$BASE`, `$EMAIL` and
+`$TOKEN`, all kept in an untracked `.env` file.
+
+> Status legend: **Documented** = stated in the page; **Inferred** = our best reading; **Unknown** =
+> to be found out from a real request. Update this section as responses come in.
+
+### `GET /squawk`: identify yourself, get a token
+| | |
+|---|---|
+| Query | `email`: your email address (**Documented**) |
+| Returns | your token (**Documented**); response format **Unknown** |
+| Note | Sends your email to the puzzle site. The token is tied to it. |
+
+```sh
+curl -sS "$BASE/squawk?email=$EMAIL"
+```
+
+### `GET /traffic`: radar feed
+| | |
+|---|---|
+| Query | `token` (**Documented**) |
+| Returns | "every position report we have" for **40 aircraft** (**Documented**); fields and format **Unknown** (likely JSON: callsign, squawk, position, altitude, time) |
+
+```sh
+curl -sS "$BASE/traffic?token=$TOKEN" -o data/traffic.raw.json
+```
+
+### `POST /check`: test a guess (optional)
+| | |
+|---|---|
+| Body | token and a guess (**Documented**); field names likely `token` and `guess` (**Inferred**) |
+| Encoding | **Unknown**: try form-encoded first (matches `/apply`), then JSON |
+| Returns | **Unknown**: a yes/no verdict, or possibly the access code itself |
+| Note | Not connected to anything on the page; only the hidden text mentions it. You must call it directly. |
+
+```sh
+# form-encoded
+curl -sS -X POST "$BASE/check" --data-urlencode "token=$TOKEN" --data-urlencode "guess=YOURGUESS"
+# JSON alternative
+curl -sS -X POST "$BASE/check" -H 'Content-Type: application/json' \
+     -d "{\"token\":\"$TOKEN\",\"guess\":\"YOURGUESS\"}"
+```
+
+### `POST /apply`: final submission (the visible form)
+| | |
+|---|---|
+| Body | `token`, `access_code` (**Documented**, from the form's `name` attributes) |
+| Encoding | `application/x-www-form-urlencoded` (**Documented**, browser default, no `enctype`) |
+| Returns | **Unknown**. The shared stylesheet has unused `.alert` (error) and `.bonus` / `.state` (success) styles, which suggests both outcomes have their own pages. |
+| Note | `required` on the inputs is checked only by the browser. The page has no JavaScript. |
+
+```sh
+curl -sS -X POST "$BASE/apply" --data-urlencode "token=$TOKEN" --data-urlencode "access_code=CODE"
+```
+
+### Flow
+```
+ email ──► GET /squawk ──► token
+                            │
+                            ▼
+                     GET /traffic ──► 40 aircraft, position reports
+                                         │  find the one squawking 7500/7600/7700
+                                         │  (or otherwise misbehaving) and decode its "message"
+                                         ▼
+                                       guess ──► POST /check  (optional: am I right?)
+                                         │
+                                         ▼
+                     POST /apply  (token + access_code)
+```
+
+---
+
+## 4. Repo layout
+
+| Path | Contents |
+|---|---|
+| `README.md` | This guide. |
+| `CLAUDE.md` | Working notes and conventions for the AI assistant on this project. |
+| `source.txt` | Raw HTML of the page as captured. Read-only evidence. |
+| `out.txt` | Readable version of `source.txt`: indented element tree, ghost text one sentence per line. |
+| `.env` *(untracked)* | `BASE`, `EMAIL`, `TOKEN`. Never committed. |
+
+Raw API responses will be committed next to the scripts that process them, with the email and token
+removed.
+
+---
+
+## 5. Status
+
+- [x] Capture and parse the page; extract the hidden instructions
+- [x] Map the endpoints and the form
+- [ ] Get a token from `/squawk`
+- [ ] Pull and save `/traffic`
+- [ ] Find the aircraft having a bad day
+- [ ] Decode its message
+- [ ] Confirm with `/check`
+- [ ] Submit to `/apply`
