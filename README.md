@@ -186,6 +186,7 @@ curl -sS -X POST "$BASE/apply" --data-urlencode "token=$TOKEN" --data-urlencode 
 | Path | Contents |
 |---|---|
 | `README.md` | This guide. |
+| `HANDOFF.md` | Current state, findings and next steps for a fresh session (`handoff` skill keeps it current). |
 | `CLAUDE.md` | Working notes and conventions for the AI assistant on this project. |
 | `source.txt` | Raw HTML of the page as captured. Read-only evidence. |
 | `out.txt` | Readable version of `source.txt`: indented element tree, ghost text one sentence per line. |
@@ -214,7 +215,7 @@ removed.
 - [x] Map the endpoints and the form
 - [x] Get a token from `/squawk`
 - [x] Pull and save `/traffic`
-- [x] Find the aircraft having a bad day (`a201a6` AAL3388; see CLAUDE.md "Findings so far")
+- [x] Find the aircraft having a bad day (`a201a6` AAL3388; see HANDOFF.md)
 - [ ] Decode its message
 - [ ] Confirm with `/check`
 - [ ] Submit to `/apply`
