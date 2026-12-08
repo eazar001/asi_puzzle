@@ -108,10 +108,32 @@ curl -sS -G "$BASE/squawk" --data-urlencode "email=$EMAIL"
 | | |
 |---|---|
 | Query | `token` (**Documented**) |
-| Returns | "every position report we have" for **40 aircraft** (**Documented**); fields and format **Unknown** (likely JSON: callsign, squawk, position, altitude, time) |
+| Returns | **Confirmed**: `200`, `application/json`, ~3 MB. A flat, **unsorted** array of 12,137 position reports for 40 aircraft. |
+
+Each report:
+
+| Field | Type | Notes |
+|---|---|---|
+| `hex` | str | ICAO 24-bit transponder address. The reliable aircraft identity (40 distinct). |
+| `callsign` | str | Flight ID. Blank on 458 reports. |
+| `ts` | int | Unix time. **Mixed units**: 922 reports are in milliseconds, the rest in seconds. |
+| `lat`, `lon` | float | Degrees. South Texas / northern Mexico (25.8–30.5 N, 96.1–101.8 W). |
+| `alt_ft` | int | Altitude, −50 to 37,075 ft. |
+| `gs_kt` | int | Ground speed, knots. |
+| `track_deg` | int | Course over ground, 0–359. |
+| `vrate_fpm` | int | Vertical rate, ft/min. |
+| `squawk` | str | 4-digit octal transponder code (all valid). |
+| `aircraft_type_icao`, `origin_airport_icao`, `destination_airport_icao` | str | Blank on the same 458 reports as `callsign`. |
+
+**Data traps seen on first pass:** mixed `ts` units; 458 reports with no metadata (they still have
+`hex`); 5 exact duplicate rows; the callsign `AAL3388` used by two different airframes (`a201a6`,
+`a80abc`); several aircraft squawking 7700 (one solidly, others in single-report blips); one
+squawking 7600 briefly; and a decoy registration `N7700J` that squawks 1200. Group by `hex`, not by
+`callsign`.
 
 ```sh
-curl -sS "$BASE/traffic?token=$TOKEN" -o data/traffic.raw.json
+curl -sS -G "$BASE/traffic" --data-urlencode "token=$TOKEN" -o data/traffic.raw.json
+# or: scripts/traffic.sh  (saves scrubbed body + headers to data/)
 ```
 
 ### `POST /check`: test a guess (optional)
@@ -168,6 +190,7 @@ curl -sS -X POST "$BASE/apply" --data-urlencode "token=$TOKEN" --data-urlencode 
 | `source.txt` | Raw HTML of the page as captured. Read-only evidence. |
 | `out.txt` | Readable version of `source.txt`: indented element tree, ghost text one sentence per line. |
 | `scripts/squawk.sh` | Step 1: fetch a token, store it in `.env`. |
+| `scripts/traffic.sh` | Step 2: fetch the radar feed into `data/traffic.raw.json`. |
 | `data/` | Raw API responses, scrubbed of email/token. |
 | `.env` *(untracked)* | `BASE`, `EMAIL`, `TOKEN`. Never committed. |
 
@@ -181,7 +204,7 @@ removed.
 - [x] Capture and parse the page; extract the hidden instructions
 - [x] Map the endpoints and the form
 - [x] Get a token from `/squawk`
-- [ ] Pull and save `/traffic`
+- [x] Pull and save `/traffic`
 - [ ] Find the aircraft having a bad day
 - [ ] Decode its message
 - [ ] Confirm with `/check`

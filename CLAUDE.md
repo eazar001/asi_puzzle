@@ -88,3 +88,11 @@ Unused CSS hints at later pages sharing this stylesheet: `.alert` (error), `.bon
 - Commit raw captures (e.g. `/traffic` responses) as evidence alongside any derived/analysed data,
   and keep the scripts that derive one from the other.
 - Calling `/squawk` sends the user's email to a third-party site — confirm with the user before doing it.
+
+## `/traffic` data notes (see README §3 for the schema)
+
+- `data/traffic.raw.json` is the untouched (token-scrubbed) capture. Never edit it; derive cleaned data with scripts.
+- **Group by `hex`**, not `callsign`: `AAL3388` is shared by two airframes, and 458 reports have blank metadata.
+- `ts` mixes seconds and milliseconds (922 in ms); normalize before sorting. The array is not time-sorted. There are 5 exact duplicate rows.
+- Emergency-squawk candidates: `a201a6` AAL3388 (7700, 620 of 728 reports, otherwise 4436), `a700b2` ASA4338 (7700 on all 718),
+  `a13eae` FFT2323 (7600 on 5 of 149), plus single-report 7700 blips on several others. `N7700J` is a registration decoy (squawks 1200).
