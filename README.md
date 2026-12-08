@@ -214,7 +214,7 @@ removed.
 - [x] Map the endpoints and the form
 - [x] Get a token from `/squawk`
 - [x] Pull and save `/traffic`
-- [ ] Find the aircraft having a bad day
+- [x] Find the aircraft having a bad day (`a201a6` AAL3388; see CLAUDE.md "Findings so far")
 - [ ] Decode its message
 - [ ] Confirm with `/check`
 - [ ] Submit to `/apply`
