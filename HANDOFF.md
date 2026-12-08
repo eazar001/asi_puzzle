@@ -70,8 +70,9 @@ submitted to `/check`, and nothing has been sent to `/apply`.
 |---|---|
 | blank POST | `401 {"error":"unknown token"}` |
 | form, `token` only | `400 {"error":"guess must be letters A-Z"}` |
+| `guess=emergency` | `200 {"correct":false}` |
 
-Form-encoded `token` + `guess` is the confirmed format. Case sensitivity is unknown, and so is whether
+Form-encoded `token` + `guess` is the confirmed format. Lowercase is accepted. A wrong guess returns only `{"correct":false}` (no hints). Unknown: whether
 wrong guesses are counted or limited.
 
 ## Ruled out (with reasons, so they can be re-checked)

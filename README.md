@@ -141,7 +141,7 @@ curl -sS -G "$BASE/traffic" --data-urlencode "token=$TOKEN" -o data/traffic.raw.
 |---|---|
 | Body | **Confirmed**: `token`, `guess`. The guess **must be letters A–Z only** (server-side validation). |
 | Encoding | **Confirmed**: form-encoded (`application/x-www-form-urlencoded`) is accepted. JSON untested. |
-| Returns | Errors are JSON `{"error": "..."}`. No token → `401 {"error":"unknown token"}`; token but no guess → `400 {"error":"guess must be letters A-Z"}`. Response to a real guess: **Unknown**. |
+| Returns | Errors are JSON `{"error": "..."}`. No token → `401 {"error":"unknown token"}`; token but no guess → `400 {"error":"guess must be letters A-Z"}`. Valid guess → `200 {"correct":false}` when wrong (lowercase accepted). Response when correct: **Unknown**. |
 | Note | Not connected to anything on the page; only the hidden text mentions it. You must call it directly. |
 
 ```sh
