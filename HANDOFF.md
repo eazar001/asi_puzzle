@@ -3,7 +3,7 @@
 > Living document for agents starting a fresh session. Read this first, then `CLAUDE.md` (rules and
 > reference) and `README.md` (background, API, file layout). Maintained with the `handoff` skill.
 
-**Last updated:** 2026-12-08 (end of session 3) · **Repo HEAD at update:** see `git log -1` · **Stage:** solved on `/check` (`GNRVJ` → correct); `/apply` not submitted
+**Last updated:** 2026-12-08 (end of session 3) · **Repo HEAD at update:** see `git log -1` · **Stage:** CLEARED: user submitted `/apply`; now preparing the email to ASI
 
 ## Where we are
 
@@ -11,7 +11,10 @@
 `a201a6` (AAL3388). Its 7700 track draws five letters at low altitude (pen down) and flies a hold at high
 altitude between letters (pen up). The letters are drawn rotated ~34° clockwise. `/check` returns only a
 verdict, not a separate access code, so `GNRVJ` is presumably the **access code** for `/apply` (unconfirmed).
-**Nothing has been sent to `/apply`.** That is the user's call alone.
+The user submitted `/apply` themselves (token + `GNRVJ`) and got a **CLEARED** page. It said to email
+the ASI contact named on that page, subject `Squawk!`, with (1) the success code, (2) how they got there
+(zip, repo link, AI transcript…), (3) two sentences on how they cleaned the data. **Bonus:** a fun visualisation
+(animated replay, radar scope, map). The success code is in `.env` as `SUCCESS_CODE` (kept out of git like the token).
 
 Context (from the user): the puzzle is a hiring "fast-track" linked from an ASI job posting
 (`http://asi.com/squawk`). Solving it moves the applicant up the interview queue, so `/apply` probably goes
@@ -67,26 +70,22 @@ into their hiring pipeline. Treat it as a real, one-shot submission.
 - Ciphers or word-list matching: unnecessary. The answer is not an English word, probably a code made per token.
 - Morse readings of leg lengths or sawtooth jumps: no fit.
 
-## Hypotheses (unconfirmed)
-
-- `/apply` takes `token` + `access_code=GNRVJ`. Nothing has tested this; `/check` is the only confirmation we have.
-
 ## Open decisions waiting on the user
 
-- **Whether and when to submit `/apply`** with `access_code=GNRVJ`. Never do it unless the user says so in
-  their own words. If they do: form-encoded `token` + `access_code` to `/apply`; capture and scrub the
-  response as evidence.
+- The user sends the email themselves. Don't send email on their behalf unless they ask.
+- Whether to build the bonus visualisation, and what kind.
+- Which work to share (this repo is private on GitHub; a zip or adding a collaborator are options).
 
 ## Next steps
 
-1. Wait for the user's decision on `/apply`.
-2. Optional: tidy the write-up (README §5 status, this file). The puzzle invites applicants to "show us how
-   they think", so the repo may be shown.
+1. Draft the two sentences on data cleaning (done in session 3 chat; see the session log) if the user wants changes.
+2. If the user wants the bonus: build an animated radar-scope/replay of `data/traffic.norm.json` that
+   shows a201a6 writing GNRVJ (reuse `scripts/plot_strokes.py` / `plot_letters.py` helpers).
 
 ## Gotchas
 
 - `.env` (untracked) holds `EMAIL`, `BASE` and `TOKEN`. Never print or commit the token or the email.
-- Never call `/apply` unless the user explicitly says to submit.
+- `/apply` is done (the user submitted it). Don't re-submit.
 - The overview maps colour by squawk (orange 4436 / red 7700). The zoom and drawio diagrams colour by time.
 - Run scripts with `python -I`. `plot_letters.py` adds its own directory to `sys.path` to import `plot_strokes`.
 
@@ -96,4 +95,4 @@ into their hiring pipeline. Treat it as a real, one-shot submission.
   found the pen-up/pen-down banding; built the `check-guess` and `handoff` skills.
 - **2026-12-08 (session 2):** guesses `emergency`, `gnpvj`, `GNPIVJ` and `GNPLVJ` were false; found `/check`'s length limit.
 - **2026-12-08 (session 3):** found the ~34° rotation (leg headings on 45° steps), saw that stroke 6 (no hold)
-  joins strokes 5+7 into an R, and read **GNRVJ**. `/check` said correct. The user explained the hiring context. `/apply` not submitted.
+  joins strokes 5+7 into an R, and read **GNRVJ**. `/check` said correct. The user explained the hiring context, submitted `/apply` themselves and got CLEARED.
