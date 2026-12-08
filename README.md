@@ -217,6 +217,6 @@ removed.
 - [x] Get a token from `/squawk`
 - [x] Pull and save `/traffic`
 - [x] Find the aircraft having a bad day (`a201a6` AAL3388; see HANDOFF.md)
-- [ ] Decode its message
-- [ ] Confirm with `/check`
+- [x] Decode its message (`GNRVJ`; see HANDOFF.md)
+- [x] Confirm with `/check` (`{"correct":true}`)
 - [ ] Submit to `/apply`
