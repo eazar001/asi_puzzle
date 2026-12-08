@@ -5,6 +5,12 @@ Usage: python -I scripts/plot_letters.py data/traffic.norm.json a201a6 analysis/
 The letters lean on a 34-degree axis (all leg headings sit on 45-degree steps offset by ~33 degrees),
 so "rotate -34deg" turns them upright. Pen-down = odd (low-band) strokes; stroke 6 is the pen-up hop
 inside the R, shown dashed in the 5+6+7 panel.
+
+Transform, per report: q' = R(-34deg) . S . (p - p0), an affine map from (lon, lat) to upright letters.
+  to_nm:  x = (lon - LON0) * 60 * cos(LAT0),  y = (lat - LAT0) * 60   (1 deg lat = 60 nm; LAT0, LON0 = 27.9, -99.1,
+          the 7700 box centre, passed to to_nm in main)
+  frames: rotation by SLANT_DEG (length- and angle-preserving); the shear row is shown for comparison only.
+Consecutive reports are joined by straight segments, no smoothing. Full derivation: scripts/PLOTTING.md.
 """
 import json
 import math
