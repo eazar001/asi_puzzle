@@ -193,6 +193,7 @@ curl -sS -X POST "$BASE/apply" --data-urlencode "token=$TOKEN" --data-urlencode 
 | `scripts/traffic.sh` | Step 2: fetch the radar feed into `data/traffic.raw.json`. |
 | `data/` | Raw API responses, scrubbed of email/token. |
 | `data/traffic.pretty.json` | Same reports as `traffic.raw.json`, same order, one report per line. |
+| `analysis/squawk_codes.md` | Every distinct squawk code, with counts, aircraft and meaning (`scripts/squawk_codes.py`). |
 | `.env` *(untracked)* | `BASE`, `EMAIL`, `TOKEN`. Never committed. |
 
 Raw API responses will be committed next to the scripts that process them, with the email and token
