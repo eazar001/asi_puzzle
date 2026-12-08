@@ -200,6 +200,7 @@ curl -sS -X POST "$BASE/apply" --data-urlencode "token=$TOKEN" --data-urlencode 
 | `analysis/aircraft/<hex>_<callsign>.txt` | One time-sorted table per emergency aircraft, with summary header and `dt` column (same script). |
 | `analysis/a201a6_track.drawio` | draw.io map of a201a6's track: squawk phases, spikes, off-track reports (`scripts/drawio_track.py`). |
 | `analysis/a201a6_track.{svg,png}` | Overview map, zoom on the 7700 phase coloured by time, altitude vs time (`scripts/plot_track.py`). |
+| `analysis/a201a6_7700.drawio` | draw.io map of the 7700 phase only, coloured by time, spikes numbered, off-track reports in a locator (`scripts/drawio_7700.py`). |
 | `.env` *(untracked)* | `BASE`, `EMAIL`, `TOKEN`. Never committed. |
 
 Raw API responses will be committed next to the scripts that process them, with the email and token
