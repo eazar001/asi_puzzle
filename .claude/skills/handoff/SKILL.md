@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Update HANDOFF.md so an agent in a fresh session can pick up the Squawk puzzle without this conversation: current state, verified findings, ruled-out leads, hypotheses, guesses tried, decisions waiting on the user, and next steps. Use when the user asks for a handoff, to save or record progress, or before ending or pausing a session, and after any milestone (new finding, a guess sent, a lead ruled out).
+description: Update HANDOFF.md so an agent in a fresh session can pick up the Squawk puzzle without this conversation, covering current state, verified findings, ruled-out leads, hypotheses, guesses tried, decisions waiting on the user, and next steps. Use when the user asks for a handoff, to save or record progress, or before ending or pausing a session, and after any milestone (new finding, a guess sent, a lead ruled out).
 ---
 
 # Update the handoff doc

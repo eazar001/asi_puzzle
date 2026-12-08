@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squawk · radar replay</title>
+<style>
+  :root {
+    --bg: #040806;
+    --panel: #08100c;
+    --line: #14301f;
+    --phos: #39ff88;
+    --phos-dim: #1d7a45;
+    --phos-faint: #0f3a22;
+    --emer: #ff4d3d;
+    --ink: #ff7a3d;
+    --amber: #ffb347;
+    --text: #b8f5cf;
+    --muted: #5f8f73;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.45 ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; }
+  body { display: grid; grid-template-columns: 1fr 320px; grid-template-rows: 1fr auto; height: 100vh; }
+  #scope-wrap { position: relative; min-height: 0; }
+  #scope { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #atis { position: absolute; left: 16px; bottom: 12px; color: var(--muted); font-size: 12px;
+    white-space: pre; pointer-events: none; }
+  aside { grid-row: 1 / 3; grid-column: 2; background: var(--panel); border-left: 1px solid var(--line);
+    padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+  h1 { margin: 0; font-size: 15px; letter-spacing: .12em; color: var(--phos); font-weight: 600; }
+  h1 small { display: block; color: var(--muted); letter-spacing: 0; font-weight: 400; margin-top: 2px; }
+  h2 { margin: 0 0 8px; font-size: 11px; letter-spacing: .14em; color: var(--muted); font-weight: 600; }
+  #clock { font-size: 22px; color: var(--phos); letter-spacing: .04em; }
+  #clock small { font-size: 12px; color: var(--muted); }
+  #readback { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .letter { border: 1px solid var(--line); border-radius: 4px; padding: 4px 2px 2px; text-align: center;
+    transition: border-color .4s, background .4s; }
+  .letter canvas { width: 100%; aspect-ratio: 3 / 4; display: block; }
+  .letter b { display: block; font-size: 18px; color: var(--phos-faint); transition: color .4s; }
+  .letter.active { border-color: var(--ink); }
+  .letter.done { border-color: var(--phos-dim); background: #0b1a11; }
+  .letter.done b { color: var(--phos); }
+  #verdict { margin-top: 8px; color: var(--muted); min-height: 1.4em; }
+  #verdict.ok { color: var(--phos); }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  #state { margin-top: 6px; padding: 6px 8px; border-left: 3px solid var(--phos-dim); background: #0b1a11; }
+  #state.down { border-color: var(--ink); color: #ffd2bd; }
+  #state.emer { border-color: var(--emer); }
+  .sq-emer { color: var(--emer); font-weight: 700; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, select { font: inherit; color: var(--text); background: #0b1a11; border: 1px solid var(--line);
+    border-radius: 4px; padding: 5px 9px; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--phos-dim); }
+  button[aria-pressed="true"] { border-color: var(--phos); color: var(--phos); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--phos); outline-offset: 1px; }
+  .note { color: var(--muted); font-size: 12px; }
+  .note b { color: var(--text); font-weight: 400; }
+  .key { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+  footer { grid-column: 1; border-top: 1px solid var(--line); padding: 8px 16px 10px; background: var(--panel); }
+  #strip { width: 100%; height: 56px; display: block; cursor: pointer; }
+  #seek { width: 100%; margin: 4px 0 0; accent-color: var(--phos); }
+</style>
+</head>
+<body>
+<div id="scope-wrap">
+  <canvas id="scope" aria-label="Radar scope replay of 40 aircraft"></canvas>
+  <div id="atis"></div>
+</div>
+
+<aside>
+  <h1>SQUAWK · RADAR REPLAY<small>40 aircraft on frequency, South Texas</small></h1>
+
+  <section>
+    <div id="clock">--:--:--<small> Z</small></div>
+    <div class="note" id="elapsed"></div>
+  </section>
+
+  <section>
+    <h2>READBACK</h2>
+    <div id="readback"></div>
+    <div id="verdict"></div>
+  </section>
+
+  <section>
+    <h2>AAL3388 · A201A6 · A319 KLRD→KMFE</h2>
+    <dl>
+      <dt>Squawk</dt><dd id="w-sq">-</dd>
+      <dt>Altitude</dt><dd id="w-alt">-</dd>
+      <dt>Ground speed</dt><dd id="w-gs">-</dd>
+    </dl>
+    <div id="state">-</div>
+  </section>
+
+  <section>
+    <h2>PLAYBACK</h2>
+    <div class="controls">
+      <button id="play" aria-pressed="true">❚❚ Pause</button>
+      <select id="speed" aria-label="Playback speed">
+        <option value="30">30×</option>
+        <option value="60" selected>60×</option>
+        <option value="120">120×</option>
+        <option value="240">240×</option>
+      </select>
+      <button id="restart">↺ Restart</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>VIEW</h2>
+    <div class="controls">
+      <button id="v-auto" aria-pressed="true">Director</button>
+      <button id="v-wide" aria-pressed="false">Wide scope</button>
+      <button id="v-zoom" aria-pressed="false">Follow AAL3388</button>
+      <button id="v-rot" aria-pressed="false">Stand letters up (34°)</button>
+      <button id="v-tags" aria-pressed="true">Data tags</button>
+    </div>
+  </section>
+
+  <section class="note">
+    <h2>HOW TO READ IT</h2>
+    <p style="margin:0 0 6px"><span class="key" style="background:var(--ink)"></span><b>Pen down</b>: the low altitude band. AAL3388 draws a letter.</p>
+    <p style="margin:0 0 6px"><span class="key" style="background:var(--phos-dim)"></span><b>Pen up</b>: ~1,200 ft higher. It flies a hold between letters.</p>
+    <p style="margin:0">The letters lean 34° east of north. Rotate the scope and they stand up. The one pen lift with no hold (stroke 6) sits inside the R.</p>
+  </section>
+</aside>
+
+<footer>
+  <canvas id="strip" aria-label="AAL3388 altitude over time; click to seek"></canvas>
+  <input id="seek" type="range" min="0" step="1" value="0" aria-label="Replay time">
+</footer>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+// ---------- geometry ----------
+const COS_LAT = Math.cos(28 * Math.PI / 180);
+const RAD = Math.PI / 180;
+
+// Local nm frame around (lat0, lon0): x east, y north.
+function toNm(lat, lon, lat0, lon0) {
+  return [(lon - lon0) * 60 * COS_LAT, (lat - lat0) * 60];
+}
+// Rotate anticlockwise by deg.
+function rotate([x, y], deg) {
+  const a = deg * RAD, c = Math.cos(a), s = Math.sin(a);
+  return [x * c - y * s, x * s + y * c];
+}
+
+// ---------- data access ----------
+const AC = DATA.aircraft;
+const W = AC.find(a => a.hex === DATA.writer);
+
+// Index of the last report at or before t (-1 if none).
+function lastIndex(a, t) {
+  let lo = 0, hi = a.t.length - 1, ans = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (a.t[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return ans;
+}
+
+// Interpolated state at t, or null if the aircraft isn't on the scope then.
+const MAX_GAP = 90, HOLD = 45;
+function stateAt(a, t) {
+  const i = lastIndex(a, t);
+  if (i < 0 || t - a.t[a.t.length - 1] > HOLD) return null;
+  const j = i + 1;
+  let lat = a.lat[i], lon = a.lon[i];
+  if (j < a.t.length && a.t[j] - a.t[i] < MAX_GAP && a.t[j] > a.t[i]) {
+    const f = (t - a.t[i]) / (a.t[j] - a.t[i]);
+    lat += (a.lat[j] - lat) * f;
+    lon += (a.lon[j] - lon) * f;
+  } else if (t - a.t[i] > HOLD) return null;
+  return { i, lat, lon, alt: a.alt[i], gs: a.gs[i], sq: a.sq[i] };
+}
+
+// Letters: which strokes, when they start and finish, upright bounding boxes for the mini panels.
+const LETTERS = DATA.letters.map(L => {
+  const idx = W.t.map((_, k) => k).filter(k => L.strokes.includes(W.stroke[k]));
+  const pts = idx.map(k => rotate(toNm(W.lat[k], W.lon[k], 27.9, -99.1), DATA.slant));
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  return { ...L, idx, pts, start: W.t[idx[0]], end: W.t[idx[idx.length - 1]],
+    box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+});
+const letterOfStroke = s => LETTERS.find(L => L.strokes.includes(s));
+const T_7700 = W.t[W.sq.indexOf("7700")];
+const T_END = DATA.tEnd;
+
+// ---------- view ----------
+const VIEWS = {
+  wide: { lat: 28.13, lon: -98.95, span: 300 },   // span = nm across the shorter side
+  zoom: { lat: 27.885, lon: -99.085, span: 34 },
+};
+const view = { lat: VIEWS.wide.lat, lon: VIEWS.wide.lon, span: VIEWS.wide.span, rot: 0 };
+let target = { ...VIEWS.wide, rot: 0 };
+let director = true, showTags = true;
+
+function directorTarget(t) {
+  const base = t < T_7700 - 30 ? VIEWS.wide : VIEWS.zoom;
+  const rot = t > LETTERS[0].end + 20 ? DATA.slant : 0;
+  return { ...base, rot };
+}
+
+// ---------- canvas ----------
+const scope = document.getElementById("scope");
+const ctx = scope.getContext("2d");
+const strip = document.getElementById("strip");
+const sctx = strip.getContext("2d");
+let Wpx = 0, Hpx = 0, DPR = 1;
+
+function resize() {
+  DPR = window.devicePixelRatio || 1;
+  const r = scope.getBoundingClientRect();
+  Wpx = r.width; Hpx = r.height;
+  scope.width = Math.round(Wpx * DPR); scope.height = Math.round(Hpx * DPR);
+  const s = strip.getBoundingClientRect();
+  strip.width = Math.round(s.width * DPR); strip.height = Math.round(s.height * DPR);
+  drawStripBase();
+}
+
+function scale() { return Math.min(Wpx, Hpx) / view.span; }   // px per nm
+function project(lat, lon) {
+  const [x, y] = rotate(toNm(lat, lon, view.lat, view.lon), view.rot);
+  const k = scale();
+  return [Wpx / 2 + x * k, Hpx / 2 - y * k];
+}
+
+// ---------- scope drawing ----------
+function drawBackground(now) {
+  ctx.fillStyle = "#040806";
+  ctx.fillRect(0, 0, Wpx, Hpx);
+  const cx = Wpx / 2, cy = Hpx / 2, k = scale();
+  const R = Math.hypot(Wpx, Hpx) / 2;
+  const step = [2, 5, 10, 25, 50].find(s => s * k > 70) || 50;
+  ctx.lineWidth = 1;
+  ctx.font = "10px ui-monospace, Consolas, monospace";
+  for (let r = step; r * k < R; r += step) {
+    ctx.strokeStyle = "#0f2a1a";
+    ctx.beginPath(); ctx.arc(cx, cy, r * k, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = "#1f5a39";
+    ctx.fillText(`${r} nm`, cx + 4, cy - r * k - 3);
+  }
+  // Bearing spokes every 30°, rotating with the view; north marked.
+  for (let b = 0; b < 360; b += 30) {
+    const a = (90 - b + view.rot) * RAD;
+    ctx.strokeStyle = b === 0 ? "#1f5a39" : "#0c2015";
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy - Math.sin(a) * R); ctx.stroke();
+  }
+  const na = (90 + view.rot) * RAD, nr = Math.min(Wpx, Hpx) / 2 - 18;
+  ctx.fillStyle = "#39ff88";
+  ctx.fillText("N", cx + Math.cos(na) * nr - 3, cy - Math.sin(na) * nr + 4);
+
+  // Airports.
+  for (const [code, [lat, lon]] of Object.entries(DATA.airports)) {
+    const [x, y] = project(lat, lon);
+    if (x < -40 || y < -40 || x > Wpx + 40 || y > Hpx + 40) continue;
+    ctx.strokeStyle = "#2b6e48";
+    ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4); ctx.stroke();
+    ctx.fillStyle = "#2b6e48";
+    ctx.fillText(code, x + 6, y + 12);
+  }
+}
+
+// Phosphor sweep: a rotating beam; blips glow brightest just after it passes.
+const SWEEP_PERIOD = 2.5;
+function sweepAngle(real) { return ((real / SWEEP_PERIOD) % 1) * 2 * Math.PI; }   // clockwise from screen north
+function drawSweep(ang) {
+  const cx = Wpx / 2, cy = Hpx / 2, R = Math.hypot(Wpx, Hpx) / 2;
+  const g = ctx.createConicGradient(ang - Math.PI / 2 - 0.9, cx, cy);
+  g.addColorStop(0, "rgba(57,255,136,0)");
+  g.addColorStop(0.9 / (2 * Math.PI), "rgba(57,255,136,0.13)");
+  g.addColorStop(0.9 / (2 * Math.PI) + 0.002, "rgba(57,255,136,0)");
+  g.addColorStop(1, "rgba(57,255,136,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.fill();
+}
+function glow(x, y, ang) {
+  const bearing = Math.atan2(x - Wpx / 2, Hpx / 2 - y);       // clockwise from screen north
+  const d = ((ang - bearing) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+  return 0.35 + 0.65 * Math.exp(-d * 0.9);
+}
+
+function inkStyle(s) {
+  if (s === 0) return { color: "rgba(255,179,71,0.55)", width: 1.5, dash: [] };
+  if (s % 2 === 1) return { color: "#ff7a3d", width: 3, dash: [], glow: true };
+  if (s === 6) return { color: "rgba(255,122,61,0.5)", width: 1.5, dash: [3, 4] };
+  return { color: "rgba(57,255,136,0.28)", width: 1.2, dash: [4, 5] };
+}
+
+function drawInk(now) {
+  const n = lastIndex(W, now);
+  if (n < 1) return;
+  const cur = stateAt(W, now);
+  const runs = [];   // consecutive same-stroke runs up to now
+  for (let k = 0; k <= n; k++) {
+    const s = W.stroke[k];
+    if (!runs.length || runs[runs.length - 1].s !== s) runs.push({ s, pts: [] });
+    runs[runs.length - 1].pts.push(project(W.lat[k], W.lon[k]));
+  }
+  if (cur && W.stroke[Math.min(n + 1, W.t.length - 1)] === W.stroke[n]) runs[runs.length - 1].pts.push(project(cur.lat, cur.lon));
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  const curStroke = W.stroke[n];
+  for (const run of runs) {
+    if (run.pts.length < 2) continue;
+    const st = { ...inkStyle(run.s) };
+    // Every letter is drawn in the same patch of sky: fade finished letters and old holds.
+    const L = letterOfStroke(run.s);
+    const stale = L ? now > L.end + 30 : run.s !== curStroke && run.s !== 0;
+    if (stale) { st.color = L ? "rgba(255,122,61,0.16)" : "rgba(57,255,136,0.08)"; st.glow = false; }
+    ctx.setLineDash(st.dash);
+    ctx.strokeStyle = st.color;
+    ctx.lineWidth = st.width * (view.span < 80 ? 1 : 0.6);
+    ctx.shadowColor = st.glow ? "rgba(255,122,61,0.8)" : "transparent";
+    ctx.shadowBlur = st.glow ? 10 : 0;
+    ctx.beginPath();
+    run.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.shadowBlur = 0;
+}
+
+function drawAircraft(now, ang, blink) {
+  ctx.font = "10px ui-monospace, Consolas, monospace";
+  for (const a of AC) {
+    const st = stateAt(a, now);
+    if (!st) continue;
+    const isW = a === W;
+    const emer = st.sq === "7700" || st.sq === "7600" || st.sq === "7500";
+    // Trail: the last 3 minutes of reports.
+    const i0 = lastIndex(a, now - 180);
+    for (let k = Math.max(i0, 0); k <= st.i; k++) {
+      const [x, y] = project(a.lat[k], a.lon[k]);
+      const age = (now - a.t[k]) / 180;
+      ctx.fillStyle = `rgba(57,255,136,${0.35 * (1 - age)})`;
+      ctx.fillRect(x - 1, y - 1, 2, 2);
+    }
+    const [x, y] = project(st.lat, st.lon);
+    if (x < -60 || y < -60 || x > Wpx + 60 || y > Hpx + 60) continue;
+    const g = glow(x, y, ang);
+    const col = emer ? `rgba(255,77,61,${g})` : `rgba(57,255,136,${g})`;
+    ctx.fillStyle = col;
+    ctx.shadowColor = emer ? "#ff4d3d" : "#39ff88";
+    ctx.shadowBlur = 8 * g;
+    ctx.beginPath(); ctx.arc(x, y, isW ? 4 : 3, 0, 2 * Math.PI); ctx.fill();
+    ctx.shadowBlur = 0;
+    if (isW && emer && blink) {
+      ctx.strokeStyle = "rgba(255,77,61,0.7)";
+      ctx.beginPath(); ctx.arc(x, y, 10, 0, 2 * Math.PI); ctx.stroke();
+    }
+    if (showTags || isW) {
+      ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x + 12, y - 12); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.fillText(a.cs || a.hex.toUpperCase(), x + 14, y - 22);
+      const fl = String(Math.round(st.alt / 100)).padStart(3, "0");
+      const sq = emer ? (blink ? st.sq + " EMRG" : st.sq) : st.sq;
+      ctx.fillText(`${fl} ${Math.round(st.gs / 10)} ${sq}`, x + 14, y - 10);
+    }
+  }
+}
+
+// ---------- letters panel ----------
+const readback = document.getElementById("readback");
+const minis = LETTERS.map(L => {
+  const box = document.createElement("div");
+  box.className = "letter";
+  const c = document.createElement("canvas");
+  c.width = 72; c.height = 96;
+  const b = document.createElement("b");
+  b.textContent = L.ch;
+  box.append(c, b);
+  readback.append(box);
+  return { L, box, c, cx: c.getContext("2d") };
+});
+
+function drawMini(m, now) {
+  const { L, c, cx } = m;
+  cx.clearRect(0, 0, c.width, c.height);
+  const [x0, y0, x1, y1] = L.box, pad = 10;
+  const k = Math.min((c.width - 2 * pad) / (x1 - x0), (c.height - 2 * pad) / (y1 - y0));
+  const ox = (c.width - (x1 - x0) * k) / 2, oy = (c.height - (y1 - y0) * k) / 2;
+  const P = ([x, y]) => [ox + (x - x0) * k, c.height - oy - (y - y0) * k];
+  cx.lineCap = "round"; cx.lineJoin = "round";
+  for (let q = 1; q < L.idx.length; q++) {
+    const a = L.idx[q - 1], b = L.idx[q];
+    if (W.t[b] > now || W.stroke[a] !== W.stroke[b]) continue;
+    const s = W.stroke[b];
+    cx.setLineDash(s === 6 ? [2, 3] : []);
+    cx.strokeStyle = s === 6 ? "rgba(255,122,61,0.45)" : "#ff7a3d";
+    cx.lineWidth = s === 6 ? 1 : 2.5;
+    const [ax, ay] = P(L.pts[q - 1]), [bx, by] = P(L.pts[q]);
+    cx.beginPath(); cx.moveTo(ax, ay); cx.lineTo(bx, by); cx.stroke();
+  }
+  cx.setLineDash([]);
+}
+
+// ---------- timeline strip ----------
+const stripBase = document.createElement("canvas");
+function drawStripBase() {
+  stripBase.width = strip.width; stripBase.height = strip.height;
+  const c = stripBase.getContext("2d"), w = strip.width, h = strip.height;
+  c.clearRect(0, 0, w, h);
+  const X = t => t / T_END * w, Y = alt => h - 6 * DPR - (alt - 5000) / 14500 * (h - 18 * DPR);
+  for (let k = 1; k < W.t.length; k++) {
+    if (W.stroke[k] !== W.stroke[k - 1]) continue;
+    const st = inkStyle(W.stroke[k]);
+    c.strokeStyle = W.stroke[k] % 2 === 1 ? "#ff7a3d" : st.color;
+    c.lineWidth = (W.stroke[k] % 2 === 1 ? 3 : 2) * DPR;
+    c.beginPath(); c.moveTo(X(W.t[k - 1]), Y(W.alt[k - 1])); c.lineTo(X(W.t[k]), Y(W.alt[k])); c.stroke();
+  }
+  c.fillStyle = "#5f8f73";
+  c.font = `${10 * DPR}px ui-monospace, Consolas, monospace`;
+  c.fillText("AAL3388 altitude", 4 * DPR, 11 * DPR);
+  c.fillStyle = "#ff4d3d";
+  c.fillRect(X(T_7700), 0, DPR, h);
+  c.fillText("7700", X(T_7700) + 4 * DPR, 11 * DPR);
+}
+function drawStrip(now) {
+  const w = strip.width, h = strip.height;
+  sctx.clearRect(0, 0, w, h);
+  sctx.drawImage(stripBase, 0, 0);
+  sctx.font = `bold ${12 * DPR}px ui-monospace, Consolas, monospace`;
+  for (const L of LETTERS) {
+    if (now < L.end) continue;
+    sctx.fillStyle = "#39ff88";
+    sctx.fillText(L.ch, (L.start + L.end) / 2 / T_END * w - 4 * DPR, h - 2 * DPR);
+  }
+  const x = now / T_END * w;
+  sctx.fillStyle = "#b8f5cf";
+  sctx.fillRect(x - DPR / 2, 0, DPR, h);
+}
+
+// ---------- side panel ----------
+const $ = id => document.getElementById(id);
+function fmtClock(t) {
+  return new Date((DATA.t0 + t) * 1000).toISOString().slice(11, 19);
+}
+function updatePanel(now) {
+  $("clock").firstChild.textContent = fmtClock(now);
+  $("elapsed").textContent = `T+${Math.floor(now / 60)}:${String(Math.floor(now % 60)).padStart(2, "0")} of ${Math.round(T_END / 60)} min`;
+  const st = stateAt(W, now);
+  const state = $("state");
+  state.className = "";
+  if (!st) {
+    const ended = now > W.t[W.t.length - 1];
+    $("w-sq").textContent = $("w-alt").textContent = $("w-gs").textContent = "-";
+    state.textContent = ended ? "Track ends mid-air at 5,800 ft. It never lands." : "Not yet on frequency.";
+  } else {
+    const s = W.stroke[st.i];
+    $("w-sq").innerHTML = st.sq === "7700" ? `<span class="sq-emer">7700 · EMERGENCY</span>` : st.sq;
+    $("w-alt").textContent = `${st.alt.toLocaleString()} ft`;
+    $("w-gs").textContent = `${st.gs} kt`;
+    const L = letterOfStroke(s);
+    if (s === 0) state.textContent = "Inbound from the NE on squawk 4436, descending.";
+    else if (s === 6) { state.textContent = "Pen lift inside the R: up and straight back down, no hold."; state.className = "down"; }
+    else if (L) { state.textContent = `PEN DOWN · low band · drawing "${L.ch}"`; state.className = "down"; }
+    else { state.textContent = "PEN UP · high band · holding, then repositioning"; state.className = "emer"; }
+  }
+  for (const m of minis) {
+    m.box.classList.toggle("done", now >= m.L.end);
+    m.box.classList.toggle("active", now >= m.L.start && now < m.L.end);
+    drawMini(m, now);
+  }
+  const v = $("verdict");
+  const done = now >= LETTERS[LETTERS.length - 1].end;
+  v.textContent = done ? `POST /check guess=${LETTERS.map(L => L.ch).join("")} → {"correct":true}` : "";
+  v.className = done ? "ok" : "";
+}
+
+// ATIS ticker, typed out line by line.
+const ATIS = ["ATIS INFORMATION SIERRA.", "Forty aircraft on frequency.", "One of them is having a very bad day.",
+  "Read back what it is telling you."];
+function updateAtis(real) {
+  const chars = Math.floor(real * 28);
+  let left = chars, out = [];
+  for (const line of ATIS) { out.push(line.slice(0, Math.max(0, left))); left -= line.length + 8; if (left <= 0) break; }
+  $("atis").textContent = out.join("\n");
+}
+
+// ---------- loop & controls ----------
+let now = 0, playing = true, speed = 60, lastReal = null;
+const seek = $("seek");
+seek.max = Math.ceil(T_END);
+
+function setPressed(id, on) { $(id).setAttribute("aria-pressed", String(on)); }
+function setView(mode) {
+  director = mode === "auto";
+  setPressed("v-auto", director);
+  setPressed("v-wide", mode === "wide");
+  setPressed("v-zoom", mode === "zoom");
+  if (!director) target = { ...VIEWS[mode], rot: target.rot };
+}
+$("v-auto").onclick = () => setView("auto");
+$("v-wide").onclick = () => setView("wide");
+$("v-zoom").onclick = () => setView("zoom");
+$("v-rot").onclick = () => {
+  if (director) setView(view.span > 100 ? "wide" : "zoom");
+  target.rot = target.rot ? 0 : DATA.slant;
+  setPressed("v-rot", !!target.rot);
+};
+$("v-tags").onclick = () => { showTags = !showTags; setPressed("v-tags", showTags); };
+function setPlaying(on) {
+  playing = on;
+  $("play").textContent = on ? "❚❚ Pause" : "▶ Play";
+  setPressed("play", on);
+}
+$("play").onclick = () => setPlaying(!playing);
+$("restart").onclick = () => { now = 0; setPlaying(true); };
+$("speed").onchange = e => { speed = +e.target.value; };
+seek.oninput = () => { now = +seek.value; };
+strip.onclick = e => {
+  const r = strip.getBoundingClientRect();
+  now = (e.clientX - r.left) / r.width * T_END;
+};
+window.addEventListener("keydown", e => {
+  if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); setPlaying(!playing); }
+});
+window.addEventListener("resize", resize);
+
+function frame(ms) {
+  const real = ms / 1000;
+  const dt = lastReal === null ? 0 : Math.min(real - lastReal, 0.1);
+  lastReal = real;
+  if (playing) {
+    now += dt * speed;
+    if (now >= T_END) { now = T_END; setPlaying(false); }
+  }
+  if (director) {
+    target = directorTarget(now);
+    setPressed("v-rot", !!target.rot);
+  }
+  // Ease the view toward its target (span in log space).
+  const e = 1 - Math.exp(-dt * 2.2);
+  view.lat += (target.lat - view.lat) * e;
+  view.lon += (target.lon - view.lon) * e;
+  view.span = Math.exp(Math.log(view.span) + (Math.log(target.span) - Math.log(view.span)) * e);
+  view.rot += (target.rot - view.rot) * e;
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const ang = sweepAngle(real);
+  drawBackground(now);
+  drawInk(now);
+  drawSweep(ang);
+  drawAircraft(now, ang, Math.floor(real * 2) % 2 === 0);
+  drawStrip(now);
+  updatePanel(now);
+  updateAtis(real);
+  if (document.activeElement !== seek) seek.value = Math.round(now);
+  requestAnimationFrame(frame);
+}
+
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
