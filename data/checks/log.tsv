@@ -1,2 +1,3 @@
 utc	encoding	field	guess	http	body
 20261208T062925Z	none	-	(blank)	401	{"error":"unknown token"}
+20261208T063001Z	form	-	(token only)	400	{"error":"guess must be letters A-Z"}

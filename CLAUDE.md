@@ -59,7 +59,7 @@ Advise you have information SIERRA.
 | 3 | `POST /check` | token + guess | verdict (unknown shape) | ghost text only — **not** wired to the form |
 | 4 | `POST /apply` | `token`, `access_code` | unknown | the visible form |
 
-Unknowns for `/check`: exact field names (likely `token`, `guess`), body encoding (form vs JSON),
+`/check` confirmed: form-encoded `token` + `guess`; guess must be letters A-Z (400 otherwise); unknown token -> 401. Still unknown:
 and whether it only validates or returns the access code itself.
 
 ## Theme / working hypothesis
