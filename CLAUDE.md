@@ -93,6 +93,6 @@ Unused CSS hints at later pages sharing this stylesheet: `.alert` (error), `.bon
 
 - `data/traffic.raw.json` is the untouched (token-scrubbed) capture. Never edit it; derive cleaned data with scripts.
 - **Group by `hex`**, not `callsign`: `AAL3388` is shared by two airframes, and 458 reports have blank metadata.
-- `ts` mixes seconds and milliseconds (922 in ms); normalize before sorting. The array is not time-sorted. There are 5 exact duplicate rows.
+- `ts` mixes seconds and milliseconds (922 in ms, 13 digits; verified: /1000 lands in the same window and on each aircraft's track for 920/922). **Use `data/traffic.norm.json`** (scripts/normalize.py): all ts in seconds, time-sorted, duplicates kept (5 exact dups).
 - Emergency-squawk candidates: `a201a6` AAL3388 (7700, 620 of 728 reports, otherwise 4436), `a700b2` ASA4338 (7700 on all 718),
   `a13eae` FFT2323 (7600 on 5 of 149), plus single-report 7700 blips on several others. `N7700J` is a registration decoy (squawks 1200).
