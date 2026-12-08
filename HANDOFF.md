@@ -49,7 +49,7 @@ been sent to `/apply`.
   | D | +65.3 min | 28.681, −99.098 | |
   | E | +89.2 min | 27.516, −98.229 | |
 
-- Small **sawtooth jumps** (1–3.6 nm within ~10 s) on several legs, below the 5 nm outlier cutoff.
+- Small **sawtooth jumps** are ~12 single displaced reports (1.4–3.2 nm); see Ruled out (not Morse, likely noise).
 - Two ms-timestamp reports on `a201a6` are ~2 nm off-track (position jumps, timestamps fine).
 
 **`/check` behaviour**: log in `data/checks/log.tsv`
@@ -71,6 +71,12 @@ Form-encoded `token` + `guess` is the confirmed format. Case sensitivity is unkn
   9.1, **0.95, 1.93**, 13.9, 7.2, 10.9, 5.7 min. The long legs spread continuously from 5.7 to 14.4 min, with
   no 1:3 dot/dash ratio, and 11 elements is too few for a word. Not fully excluded; the short pair
   (legs at +83 to +86 min of the flight) is unexplained.
+- Sawtooth jumps as Morse: no fit. They are about 12 **single displaced reports** (jump out, then jump back
+  the next report), offset 1.4–3.2 nm from the interpolated track in no consistent direction. Times into
+  the 7700 phase: 0.3, 35.8, 46.5, 57.6, 58.8, 59.7, 60.3, 65.7, 78.9, 84.5, 89.0, 93.1 min.
+  - No two-way split in offset size or spacing, so no dot/dash.
+  - There's a cluster at 57–61 min, overlapping spikes 4–5.
+  - They look like injected position noise, the same family as the ms timestamps and duplicate rows.
 - `N7700J`: a registration that contains "7700" but squawks 1200. A decoy.
 - vrate in 64-fpm multiples and the −64/−128 flicker: ADS-B encoding plus noise. Every aircraft does
   it, and `a201a6`'s mean reported vr matches its actual altitude slope on each leg.
@@ -79,7 +85,7 @@ Form-encoded `token` + `guess` is the confirmed format. Case sensitivity is unkn
 
 - The 7700 path writes letters. The altitude steps or vr spikes separate strokes ("pen up/down"),
   and the strokes overlap because they share an origin or are drawn over each other.
-- The off-track reports A–E or the sawtooth jumps may carry part of the message (order, position, timing).
+- The off-track reports A–E may carry part of the message (order, position, timing).
 - The 4436 → 7700 switch marks where the "message" starts.
 
 ## Open decisions waiting on the user
@@ -96,7 +102,7 @@ Form-encoded `token` + `guess` is the confirmed format. Case sensitivity is unkn
 
 1. Split `a201a6`'s 7700 path at the vr spikes (or the altitude steps) and draw each stroke as its own
    panel, in time order, to check for letters. Generators to reuse: `scripts/plot_track.py`, `scripts/drawio_7700.py`.
-2. Examine the off-track reports A–E and the sawtooth jumps for an encoding.
+2. Examine the off-track reports A–E for an encoding.
 3. Send guesses only through the `check-guess` skill, confirming each exact guess with the user first.
 
 ## Gotchas
