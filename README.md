@@ -96,11 +96,12 @@ The base URL is the puzzle site's origin (not recorded here). Examples use `$BAS
 | | |
 |---|---|
 | Query | `email`: your email address (**Documented**) |
-| Returns | your token (**Documented**); response format **Unknown** |
-| Note | Sends your email to the puzzle site. The token is tied to it. |
+| Returns | **Confirmed**: `200`, `application/json`, `{"email": "<email>", "token": "<20 hex chars>"}` |
+| Note | Sends your email to the puzzle site. The token is tied to it. Hosted on Vercel. Strict CSP, no JS allowed (`default-src 'none'`). |
 
 ```sh
-curl -sS "$BASE/squawk?email=$EMAIL"
+curl -sS -G "$BASE/squawk" --data-urlencode "email=$EMAIL"
+# or: scripts/squawk.sh  (reads .env, writes TOKEN back into .env, saves scrubbed response to data/)
 ```
 
 ### `GET /traffic`: radar feed
@@ -166,6 +167,8 @@ curl -sS -X POST "$BASE/apply" --data-urlencode "token=$TOKEN" --data-urlencode 
 | `CLAUDE.md` | Working notes and conventions for the AI assistant on this project. |
 | `source.txt` | Raw HTML of the page as captured. Read-only evidence. |
 | `out.txt` | Readable version of `source.txt`: indented element tree, ghost text one sentence per line. |
+| `scripts/squawk.sh` | Step 1: fetch a token, store it in `.env`. |
+| `data/` | Raw API responses, scrubbed of email/token. |
 | `.env` *(untracked)* | `BASE`, `EMAIL`, `TOKEN`. Never committed. |
 
 Raw API responses will be committed next to the scripts that process them, with the email and token
@@ -177,7 +180,7 @@ removed.
 
 - [x] Capture and parse the page; extract the hidden instructions
 - [x] Map the endpoints and the form
-- [ ] Get a token from `/squawk`
+- [x] Get a token from `/squawk`
 - [ ] Pull and save `/traffic`
 - [ ] Find the aircraft having a bad day
 - [ ] Decode its message
