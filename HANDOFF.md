@@ -67,6 +67,10 @@ Form-encoded `token` + `guess` is the confirmed format. Case sensitivity is unkn
   (alt 0, gs 0, track 92, position jitter within ~35 m). A decoy; it can't "tell" anything.
 - `a13eae` FFT2323: its only 7600 is a 5-report (~50 s) blip mid-climb, with nothing else changing. Decoy or noise.
 - Single-report 7700 blips on DAL595, ENY1303, FFT3712, SKW3101, AAY879: noise.
+- Altitude legs as Morse (high/low band = on/off): weak fit. The 7700 legs last 10.1, 14.4, 11.2, 13.6,
+  9.1, **0.95, 1.93**, 13.9, 7.2, 10.9, 5.7 min. The long legs spread continuously from 5.7 to 14.4 min, with
+  no 1:3 dot/dash ratio, and 11 elements is too few for a word. Not fully excluded; the short pair
+  (legs at +83 to +86 min of the flight) is unexplained.
 - `N7700J`: a registration that contains "7700" but squawks 1200. A decoy.
 - vrate in 64-fpm multiples and the −64/−128 flicker: ADS-B encoding plus noise. Every aircraft does
   it, and `a201a6`'s mean reported vr matches its actual altitude slope on each leg.
