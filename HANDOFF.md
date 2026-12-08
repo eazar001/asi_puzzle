@@ -3,7 +3,7 @@
 > Living document for agents starting a fresh session. Read this first, then `CLAUDE.md` (rules and
 > reference) and `README.md` (background, API, file layout). Maintained with the `handoff` skill.
 
-**Last updated:** 2026-12-08 (end of session 3) · **Repo HEAD at update:** see `git log -1` · **Stage:** CLEARED: user submitted `/apply`; now preparing the email to ASI
+**Last updated:** 2026-12-08 (end of session 3) · **Repo HEAD at update:** see `git log -1` · **Stage:** DONE: CLEARED, and the user emailed ASI on 2026-12-08
 
 ## Where we are
 
@@ -72,8 +72,8 @@ into their hiring pipeline. Treat it as a real, one-shot submission.
 
 ## Open decisions waiting on the user
 
-- The user sends the email themselves. Don't send email on their behalf unless they ask.
-- Which work to share (this repo is private on GitHub; a zip or adding a collaborator are options).
+- None. The user sent the email (subject `Squawk!`, success code, repo link, cleaning notes, bonus pointer) on 2026-12-08.
+  The repo was made public for it, so keep secrets out of every future commit.
 
 ## Next steps
 
@@ -98,3 +98,4 @@ into their hiring pipeline. Treat it as a real, one-shot submission.
 - **2026-12-08 (session 2):** guesses `emergency`, `gnpvj`, `GNPIVJ` and `GNPLVJ` were false; found `/check`'s length limit.
 - **2026-12-08 (session 3):** found the ~34° rotation (leg headings on 45° steps), saw that stroke 6 (no hold)
   joins strokes 5+7 into an R, and read **GNRVJ**. `/check` said correct. The user explained the hiring context, submitted `/apply` themselves and got CLEARED.
+  The user made the repo public and emailed ASI. The puzzle is complete.
