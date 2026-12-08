@@ -191,6 +191,7 @@ curl -sS -X POST "$BASE/apply" --data-urlencode "token=$TOKEN" --data-urlencode 
 | `out.txt` | Readable version of `source.txt`: indented element tree, ghost text one sentence per line. |
 | `scripts/squawk.sh` | Step 1: fetch a token, store it in `.env`. |
 | `scripts/traffic.sh` | Step 2: fetch the radar feed into `data/traffic.raw.json`. |
+| `scripts/check.sh` | Test a guess with `POST /check` (never `/apply`); logs to `data/checks/`. Used by the `check-guess` skill. |
 | `data/` | Raw API responses, scrubbed of email/token. |
 | `data/traffic.pretty.json` | Same reports as `traffic.raw.json`, same order, one report per line. |
 | `data/traffic.norm.json` | Working dataset: `ts` normalised to seconds, sorted by time, otherwise unchanged (`scripts/normalize.py`). |

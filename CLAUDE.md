@@ -96,3 +96,9 @@ Unused CSS hints at later pages sharing this stylesheet: `.alert` (error), `.bon
 - `ts` mixes seconds and milliseconds (922 in ms, 13 digits; verified: /1000 lands in the same window and on each aircraft's track for 920/922). **Use `data/traffic.norm.json`** (scripts/normalize.py): all ts in seconds, time-sorted, duplicates kept (5 exact dups).
 - Emergency-squawk candidates: `a201a6` AAL3388 (7700, 620 of 728 reports, otherwise 4436), `a700b2` ASA4338 (7700 on all 718),
   `a13eae` FFT2323 (7600 on 5 of 149), plus single-report 7700 blips on several others. `N7700J` is a registration decoy (squawks 1200).
+
+## Checking answers
+
+- Test guesses only with the `check-guess` skill (`.claude/skills/check-guess/`), which runs `scripts/check.sh` -> `POST /check`
+  and logs every attempt (scrubbed) to `data/checks/`.
+- **Never call `POST /apply`** (the real form submission) unless the user explicitly says to submit, in their own words.
