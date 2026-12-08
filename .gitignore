@@ -1,0 +1,9 @@
+# secrets: token and email live here
+.env
+.env.*
+secrets/
+
+# python
+__pycache__/
+*.pyc
+.venv/

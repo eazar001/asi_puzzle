@@ -1,0 +1,830 @@
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      Squawk
+    </title>
+    <style>
+      @font-face { font-family: "Simplon ASI Norm"; src: url(/fonts/SimplonASINorm-Regular-Web.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+      @font-face { font-family: "Simplon ASI Norm"; src: url(/fonts/SimplonASINorm-Medium-Web.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+      @font-face { font-family: "Simplon ASI Mono"; src: url(/fonts/SimplonASIMono-Regular-Web.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+      @font-face { font-family: "Simplon ASI Caps Norm"; src: url(/fonts/SimplonASICapsNorm-Medium.ttf) format("truetype"); font-weight: 500; font-display: swap; }
+      @font-face { font-family: "Simplon ASI Caps Mono"; src: url(/fonts/SimplonASICapsMono-Regular.ttf) format("truetype"); font-weight: 400; font-display: swap; }
+      :root {
+        color-scheme: dark;
+        --asi-color-bg: #090b0c;
+        --asi-color-surface-raised: #0a0b0d;
+        --squawk-ghost: #0b0d0e; /* hidden ATIS hint: 2 steps off the background, off-kit on purpose */
+        --asi-color-fill-basic: #181b20;
+        --asi-color-fill-faint: #1e2229;
+        --asi-color-fill-subtle: #23272f;
+        --asi-color-text-max: #fefffe;
+        --asi-color-text: #c2c9d6;
+        --asi-color-text-muted: #949eae;
+        --asi-color-text-faint: #737d8c;
+        --asi-color-border-subtle: #2b303b;
+        --asi-color-border: #343a46;
+        --asi-color-border-strong: #575f6d;
+        --asi-color-action: #ccff00;
+        --asi-color-action-hover: #d9ff4d;
+        --asi-color-on-action: #343a46;
+        --asi-color-accent: #7dd3e8;
+        --asi-color-danger: #f2654c;
+        --asi-color-focus: #fefffe;
+        --asi-family-caps-mono: "Simplon ASI Caps Mono", ui-monospace, "SF Mono", Menlo, monospace;
+        --asi-family-caps-norm: "Simplon ASI Caps Norm", "Helvetica Neue", Arial, sans-serif;
+        --asi-family-mono: "Simplon ASI Mono", ui-monospace, "SF Mono", Menlo, monospace;
+        --asi-family-norm: "Simplon ASI Norm", "Helvetica Neue", Arial, sans-serif;
+        --asi-tracking-caps: .06em;
+        --asi-tracking-caps-wide: .22em;
+        --asi-ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+        --asi-duration-1: 120ms;
+      }
+      * { box-sizing: border-box; border-radius: 0; }
+      html, body { margin: 0; height: 100%; }
+      body { background: var(--asi-color-bg); color: var(--asi-color-text); font: 400 15px/1.6 var(--asi-family-norm); }
+      :focus-visible { outline: 1px solid var(--asi-color-focus); outline-offset: 2px; }
+      ::selection { background: var(--asi-color-fill-subtle); color: var(--asi-color-text-max); }
+      
+      .ghost { position: fixed; inset: 0; overflow: hidden; z-index: 0; padding: 8px;
+               font: 400 12px/1.9 var(--asi-family-mono); color: var(--squawk-ghost); word-break: break-all; }
+      .ghost::selection, .ghost *::selection { background: var(--asi-color-fill-subtle); color: var(--asi-color-text); }
+      
+      .lockup { display: inline-flex; align-items: center; gap: 12px; margin: 0; color: var(--asi-color-text-max);
+                font: 400 11px/1.1 var(--asi-family-caps-mono); letter-spacing: var(--asi-tracking-caps-wide);
+                text-transform: uppercase; }
+      .lockup svg { height: 14px; width: auto; display: block; }
+      .lockup .sep { width: 1px; height: 14px; background: var(--asi-color-border-strong); }
+      
+      main { position: relative; z-index: 1; min-height: 100%; display: grid; place-items: center;
+             padding: 32px 16px; pointer-events: none; }
+      /* Card: same shape as the product sign-in page (header row, logo panel, form body). */
+      .card { pointer-events: auto; width: 100%; max-width: 330px; background: var(--asi-color-fill-basic);
+              border: 1px solid var(--asi-color-border); }
+      .card.wide { max-width: 560px; }
+      .card-head { padding: 20px 12px; display: grid; gap: 10px; }
+      .card-head .hint { font-size: 12px; line-height: 1.5; color: var(--asi-color-text-muted); text-wrap: pretty; }
+      .card-head h1, .card-head .state { margin: 0; font: 500 14px/1 var(--asi-family-caps-norm);
+                                         letter-spacing: var(--asi-tracking-caps); text-transform: uppercase;
+                                         color: var(--asi-color-text-max); }
+      .card-logo { display: grid; place-items: center; height: 170px; background: var(--asi-color-fill-faint);
+                   color: var(--asi-color-text); border-top: 1px solid var(--asi-color-border-subtle);
+                   border-bottom: 1px solid var(--asi-color-border-subtle); }
+      .card-logo svg { width: 113px; height: auto; display: block; }
+      .card-body { padding: 20px; display: grid; gap: 20px; }
+      .card-head + .card-body { border-top: 1px solid var(--asi-color-border-subtle); }
+      .field { display: grid; gap: 6px; }
+      
+      label, .label { display: block; font: 500 11px/1.1 var(--asi-family-caps-norm); letter-spacing: var(--asi-tracking-caps);
+                      text-transform: uppercase; color: var(--asi-color-text); }
+      
+      input { width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--asi-color-border);
+              background: var(--asi-color-fill-basic); color: var(--asi-color-text-max); font: 400 13px/1 var(--asi-family-mono);
+              transition: border-color var(--asi-duration-1) var(--asi-ease-out-expo); }
+      input:hover { border-color: var(--asi-color-border-strong); }
+      input:focus-visible { outline-offset: 0; }
+      
+      button { width: 100%; height: 28px; border: 0; cursor: pointer; background: var(--asi-color-action); color: var(--asi-color-on-action);
+               font: 500 12px/1 var(--asi-family-caps-norm); letter-spacing: var(--asi-tracking-caps); text-transform: uppercase;
+               transition: background var(--asi-duration-1) var(--asi-ease-out-expo); }
+      button:hover { background: var(--asi-color-action-hover); }
+      
+      .alert { background: var(--asi-color-surface-raised); padding: 10px 12px; display: grid; gap: 4px; }
+      .alert .label { color: var(--asi-color-danger); }
+      .alert p { font-size: 13px; line-height: 1.5; }
+      
+      .card-head .state { display: flex; align-items: center; gap: 8px; color: var(--asi-color-accent); }
+      .state i { width: 6px; height: 6px; background: var(--asi-color-accent); display: block; }
+      h2 { margin: 0; font: 500 18px/1.2 var(--asi-family-caps-norm); color: var(--asi-color-text-max);
+           text-transform: uppercase; letter-spacing: .04em; }
+      p { margin: 0; }
+      .bonus { background: var(--asi-color-fill-faint); padding: 14px 16px; display: grid; gap: 6px; }
+      .bonus .label { color: var(--asi-color-action); }
+      .bonus p { color: var(--asi-color-text-max); }
+      a { color: var(--asi-color-text-max); text-underline-offset: 3px; }
+      ol { margin: 0; padding: 0; list-style: none; counter-reset: ask; display: grid; gap: 12px; }
+      ol li { counter-increment: ask; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; }
+      ol li::before { content: counter(ask) "."; font: 400 13px/1.6 var(--asi-family-mono);
+                      color: var(--asi-color-text-muted); padding-top: 1px; }
+      code { font: 400 13px/1.4 var(--asi-family-mono); color: var(--asi-color-text-max); background: var(--asi-color-fill-faint);
+             padding: 2px 5px; overflow-wrap: anywhere; }
+      
+      table { border-collapse: collapse; width: 100%; font: 400 12px/1.4 var(--asi-family-mono); font-variant-numeric: tabular-nums; }
+      th { text-align: left; padding: 0 12px 10px 0; font: 500 11px/1.1 var(--asi-family-caps-norm); letter-spacing: var(--asi-tracking-caps);
+           text-transform: uppercase; color: var(--asi-color-text); }
+      td { text-align: left; padding: 8px 12px 8px 0; border-top: 1px solid var(--asi-color-border-subtle); vertical-align: top; }
+      .muted { color: var(--asi-color-text-muted); }
+      .search { display: flex; gap: 8px; max-width: 520px; }
+      .search button { width: auto; height: 32px; padding: 0 16px; }
+      .lookup { background: var(--asi-color-fill-basic); border: 1px solid var(--asi-color-border); padding: 12px 16px;
+                display: grid; gap: 4px; }
+      .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px; overflow-x: auto; display: grid; gap: 20px; }
+      
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div class="ghost">
+      # --- repeat 1 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 2 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 3 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 4 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 5 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 6 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 7 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 8 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 9 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 10 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 11 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 12 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 13 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 14 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 15 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 16 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 17 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 18 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 19 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 20 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 21 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 22 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 23 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 24 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 25 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 26 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 27 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 28 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 29 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 30 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 31 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 32 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 33 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 34 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 35 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 36 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 37 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 38 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 39 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 40 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 41 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 42 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 43 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 44 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 45 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 46 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 47 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 48 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 49 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 50 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 51 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 52 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 53 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 54 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 55 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 56 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 57 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 58 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 59 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+      # --- repeat 60 ---
+      ATIS INFORMATION SIERRA.
+      Identify yourself: GET /squawk?email=<your email> returns your token.
+      Radar feed: GET /traffic?token=<token> returns every position report we have.
+      Forty aircraft on frequency.
+      One of them is having a very bad day.
+      Read back what it is telling you.
+      Unsure of your readback?
+      POST /check with token and guess.
+      Advise you have information SIERRA.
+
+    </div>
+    <main>
+      <form class="card" method="post" action="/apply" autocomplete="off">
+        <div class="card-head">
+          <h1>
+            Squawk
+          </h1>
+          <p class="hint">
+            Provide a valid Token and Access Code. Everything you need to get them is on this page.
+          </p>
+        </div>
+        <div class="card-logo">
+          <svg role="img" aria-label="ASI" viewbox="0 0 1043 306" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M351.596 80.3512V145.297H288.095L215.106 225.648H351.596V306H431.947V0H277.959L0 306L108.084 306L313.055 80.3512H351.596Z" fill="currentColor">
+            </path>
+            <path d="M930.14 0V80.3513L544.454 80.3512V112.291L930.14 112.291V306H464.102V225.648L849.788 225.648V192.643L464.102 192.643V0H930.14Z" fill="currentColor">
+            </path>
+            <path d="M962.277 0H1042.63V306H962.277V0Z" fill="currentColor">
+            </path>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label for="token">
+              Token
+            </label>
+            <input id="token" name="token" required="" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="access_code">
+              Access Code
+            </label>
+            <input id="access_code" name="access_code" required="" spellcheck="false">
+          </div>
+          <button type="submit">
+            Enter →
+          </button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>

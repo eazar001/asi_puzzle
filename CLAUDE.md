@@ -1,0 +1,90 @@
+# ASI "Squawk" login puzzle
+
+A website presents a login page ("Squawk") that is really a puzzle. The page asks for a
+**Token** and an **Access Code**; its hint says "Everything you need to get them is on this page."
+This repo holds the captured page, our analysis, and any tooling/data we build to solve it.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `source.txt` | Raw HTML source of the page, exactly as captured. Treat as read-only evidence. |
+| `out.txt` | Pretty-printed version of `source.txt`: indented element tree, CSS preserved, ghost text split one sentence per line with `# --- repeat N ---` markers. Generated; the parser lowercases attribute names (`viewBox` → `viewbox`). |
+
+## Page structure (26 elements)
+
+```
+html > head > meta ×2, title("Squawk"), style
+     > body > div.ghost            (hidden text layer)
+            > main > form.card [POST /apply]
+                     ├ div.card-head > h1("Squawk"), p.hint
+                     ├ div.card-logo > svg[aria-label=ASI] > path ×3
+                     └ div.card-body > div.field > label + input[name=token]
+                                       div.field > label + input[name=access_code]
+                                       button[type=submit] "Enter →"
+```
+
+- No `<script>`, no HTML comments, no `onsubmit`/`formaction` overrides — plain browser form behaviour.
+- Form submits `application/x-www-form-urlencoded`: `token=…&access_code=…` to `/apply` (same origin).
+  `required` is client-side only.
+
+## The hidden ("ghost") text
+
+`div.ghost` is a fixed, full-viewport layer behind the card. Its text colour `--squawk-ghost: #0b0d0e`
+sits two steps off the background `#090b0c`; a CSS comment confirms it is deliberate
+("hidden ATIS hint: 2 steps off the background, off-kit on purpose"). `.ghost::selection` makes it
+readable when highlighted.
+
+The text is one 9-sentence message repeated **60 times, byte-identical** (no variation hidden in the
+repeats):
+
+```
+ATIS INFORMATION SIERRA.
+Identify yourself: GET /squawk?email=<your email> returns your token.
+Radar feed: GET /traffic?token=<token> returns every position report we have.
+Forty aircraft on frequency.
+One of them is having a very bad day.
+Read back what it is telling you.
+Unsure of your readback?
+POST /check with token and guess.
+Advise you have information SIERRA.
+```
+
+## Endpoints
+
+| Step | Endpoint | Sends | Returns | Source |
+|---|---|---|---|---|
+| 1 | `GET /squawk?email=<email>` | email | token | ghost text |
+| 2 | `GET /traffic?token=<token>` | token | position reports for 40 aircraft | ghost text |
+| 3 | `POST /check` | token + guess | verdict (unknown shape) | ghost text only — **not** wired to the form |
+| 4 | `POST /apply` | `token`, `access_code` | unknown | the visible form |
+
+Unknowns for `/check`: exact field names (likely `token`, `guess`), body encoding (form vs JSON),
+and whether it only validates or returns the access code itself.
+
+## Theme / working hypothesis
+
+Everything is aviation ATC vocabulary:
+- **ATIS** = Automatic Terminal Information Service, a looped recorded broadcast tagged with a
+  phonetic letter (SIERRA). "Advise you have information SIERRA" is the standard closing line —
+  hence the 60× loop.
+- **Squawk** = 4-digit transponder code. **Readback** = repeating a message to confirm it.
+- **"Having a very bad day"** most likely means an emergency squawk:
+  `7500` hijack, `7600` radio failure (lost comms), `7700` general emergency.
+
+Hypothesis (unverified until we see `/traffic`): one of the 40 aircraft is distinguished by an
+emergency squawk or anomalous behaviour, and its position reports (positions, altitudes, codes,
+ordering, etc.) encode a message. That message — the "readback" — is probably the access code,
+checkable via `/check` before submitting to `/apply`.
+
+Unused CSS hints at later pages sharing this stylesheet: `.alert` (error), `.bonus` and `.state`
+(success/extra), `table`/`th`/`td`, `ol` with counter `ask`, `.search`/`.lookup`, `.wrap`.
+
+## Conventions
+
+- **Secrets stay out of git.** The token is tied to the user's email. Keep the token and email in
+  `.env` (gitignored) and read them from there; never hard-code them in committed scripts or data,
+  and scrub them from captured responses before committing.
+- Commit raw captures (e.g. `/traffic` responses) as evidence alongside any derived/analysed data,
+  and keep the scripts that derive one from the other.
+- Calling `/squawk` sends the user's email to a third-party site — confirm with the user before doing it.
