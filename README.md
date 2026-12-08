@@ -196,6 +196,7 @@ curl -sS -X POST "$BASE/apply" --data-urlencode "token=$TOKEN" --data-urlencode 
 | `data/traffic.norm.json` | Working dataset: `ts` normalised to seconds, sorted by time, otherwise unchanged (`scripts/normalize.py`). |
 | `analysis/squawk_codes.md` | Every distinct squawk code, with counts, aircraft and meaning (`scripts/squawk_codes.py`). |
 | `analysis/emergency_aircraft.{json,txt}` | All reports from the 8 aircraft that ever squawked 7600/7700, time-sorted (`scripts/filter_emergency.py`, reads `traffic.norm.json`). |
+| `analysis/aircraft/<hex>_<callsign>.txt` | One time-sorted table per emergency aircraft, with summary header and `dt` column (same script). |
 | `.env` *(untracked)* | `BASE`, `EMAIL`, `TOKEN`. Never committed. |
 
 Raw API responses will be committed next to the scripts that process them, with the email and token
