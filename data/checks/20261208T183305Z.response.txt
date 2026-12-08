@@ -1,0 +1,17 @@
+POST /check  encoding=form  guess=GNPIVJ
+HTTP 200
+HTTP/1.1 200 OK
+Cache-Control: public, max-age=0, must-revalidate
+Content-Length: 17
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'
+Content-Type: application/json
+Date: Tue, 08 Dec 2026 18:09:09 GMT
+Referrer-Policy: no-referrer
+Server: Vercel
+Strict-Transport-Security: max-age=63072000
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-Vercel-Cache: MISS
+X-Vercel-Id: sfo1::iad1::8dds5-1796754786395-4a4086e707d7
+
+{"correct":false}

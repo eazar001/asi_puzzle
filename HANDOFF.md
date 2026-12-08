@@ -3,7 +3,7 @@
 > Living document for agents starting a fresh session. Read this first, then `CLAUDE.md` (rules and
 > reference) and `README.md` (background, API, file layout). Maintained with the `handoff` skill.
 
-**Last updated:** 2026-12-08 (end of session 2) · **Repo HEAD at update:** see `git log -1` · **Stage:** reading the drawn letters (2 wrong guesses so far)
+**Last updated:** 2026-12-08 (end of session 2) · **Repo HEAD at update:** see `git log -1` · **Stage:** reading the drawn letters (3 wrong guesses so far)
 
 ## Where we are
 
@@ -11,10 +11,10 @@ We have the token and the full radar feed. The aircraft "having a very bad day" 
 **`a201a6` (callsign AAL3388)**, which appears to **write letters with its track**. Splitting its path at
 the altitude jumps (`analysis/a201a6_strokes.png`) shows letter-like shapes on the low-altitude strokes,
 with holds and repositioning on the high ones.
-- **The user's reading** of the clear strokes is **G, N, P, V, J** (strokes 1, 3, 5, 9, 11). They read
-  stroke 7 as the digit "1" and left it out.
+- **The user's reading** of the six pen-down (odd, low-band) strokes 1, 3, 5, 7, 9, 11 is **G N P I V J**
+  (stroke 7 read as I, since digits aren't allowed). The agent agreed with this reading.
 - The user believes the answer is **a real word**, not a letter jumble.
-- Two real guesses are wrong: `emergency` and `gnpvj`. `/check` only answers true/false, with no hints.
+- Three real guesses are wrong: `emergency`, `gnpvj` and `GNPIVJ`. `/check` only answers true/false, with no hints.
 - Nothing has been sent to `/apply`.
 
 ## Verified findings
@@ -75,14 +75,15 @@ with holds and repositioning on the high ones.
 | form, `token` only | `400 {"error":"guess must be letters A-Z"}` |
 | `guess=emergency` (9 letters) | `200 {"correct":false}` |
 | `guess=gnpvj` | `200 {"correct":false}` |
+| `guess=GNPIVJ` | `200 {"correct":false}` |
 | `guess=GOLFNOVEMBERPAPAVICTORJULIETT` (29) | `400 {"error":"guess must be letters A-Z"}` |
 | `guess=golfnovemberpapavictorjuliett` (29) | `400 {"error":"guess must be letters A-Z"}` |
 
 - Form-encoded `token` + `guess` is the confirmed format.
-- Lowercase is accepted. Uppercase hasn't been tried at a length that passes, so case handling is otherwise unknown.
+- Both lowercase (`emergency`, `gnpvj`) and uppercase (`GNPIVJ`) are accepted. Whether the comparison ignores case is unknown.
 - **There is a maximum length between 9 and 28 letters.** Longer guesses get the same misleading "letters A-Z"
   error. The exact limit hasn't been probed (doing so would spend guesses; ask the user first).
-- A wrong guess returns only `{"correct":false}`. No lockout or counter seen after 2 wrong guesses.
+- A wrong guess returns only `{"correct":false}`. No lockout or counter seen after 3 wrong guesses.
 
 ## Ruled out (with reasons, so they can be re-checked)
 
@@ -97,6 +98,9 @@ with holds and repositioning on the high ones.
   it, and `a201a6`'s mean reported vr matches its actual altitude slope on each leg.
 - **Phonetic (NATO) readback as the answer:** too long for `/check`'s length limit (29 letters rejected in both
   cases). A short phonetic word could still pass, but spelling out the letters is effectively ruled out.
+- `GNPIVJ` as-is (false), and ciphers on it: no Caesar shift (ROT13 → TACVIW), Atbash (TMKREQ), reversal (JVIPNG)
+  or Vigenère with key SIERRA (OFLREJ) gives a word, and with one vowel no anagram is English. The only real
+  word one letter away is JIVING (P → I), probably a coincidence.
 - Simple ciphers on GNPVJ: no Caesar shift (including ROT13 → TACIW), Atbash (TMKEQ) or reversal gives a word.
   ROT13 over all 288/1,152 alternative readings of the strokes gives no English word either.
 - Altitude legs as Morse: weak fit. The lengths spread continuously (5.7–14.4 min apart from strokes 6–7),
@@ -132,23 +136,21 @@ with holds and repositioning on the high ones.
 
 ## Open decisions waiting on the user
 
-- **Full reading of all eleven strokes.** The user was asked for a reading of strokes 1–11, including the
-  hold strokes (2, 4, 8, 10) as possible letters and stroke 7 as a letter (I/L?) rather than "1". No answer yet.
-- **Identifier and airport guesses**, offered earlier: the hex and callsign (both contain digits, so invalid
-  as-is), and airport strings like `LRDCOTMFE`. No answer; the user's later direction (a real word) makes them unlikely.
+- None pending. Earlier offers (hex/callsign guesses, airport strings like `LRDCOTMFE`) were never taken up;
+  the user's direction is that the answer is a real word read from the drawing.
 
 Don't send any guess the user hasn't named exactly.
 
 ## Next steps
 
-1. Get the user's reading of all strokes, with alternatives for the uncertain ones. Then search every
-   combination, **including anagrams and adding stroke 7 or the loops as letters**, against an English word
-   list (none is installed; fetch a public one, or ask the user) and offer only real words as guesses.
-2. Optionally make cleaner panels: each stroke with the shared SE hold loop greyed out, so only the
-   distinctive part shows (`scripts/plot_strokes.py`).
-3. Re-check the assumptions behind the reading: letter order (time), orientation (north-up), and
-   stroke boundaries (altitude jumps vs vr spikes).
-4. Send guesses only through the `check-guess` skill, using exactly the string the user names.
+1. Keep the reading G N P I V J as the baseline, but question what turns it into a word:
+   - **orientation**: re-plot the pen-down strokes mirrored (E–W, N–S) and rotated, as a pilot or radar might see
+     them (extend `scripts/plot_strokes.py`);
+   - **order**: the letters overlap in one area, so only time fixes the sequence;
+   - **letter shapes**: especially stroke 5 (P?) and stroke 9 (V or U?).
+2. Check candidate letter sets against an English word list (none installed; fetch a public one or ask the
+   user), including anagrams, before spending guesses.
+3. Send guesses only through the `check-guess` skill, using exactly the string the user names.
 
 ## Gotchas
 
@@ -174,3 +176,4 @@ Don't send any guess the user hasn't named exactly.
   - User read the clear strokes as G N P V J; ciphers on it gave no word.
   - Guessed `emergency` and `gnpvj` (both false).
   - Found `/check`'s max length is under 29, so a spelled-out phonetic readback can't be the answer.
+  - User read the six pen-down strokes as G N P I V J; `GNPIVJ` was false.
